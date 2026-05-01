@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block body %}
+<div class="page">
+
+  <div class="dashboard-header fade-up">
+    <h1 class="dash-title">Model <em>Dashboard</em></h1>
+    <p class="dash-sub">How the ML pipeline was built, trained and evaluated.</p>
+  </div>
+
+  <div class="dash-grid">
+
+    <!-- Accuracy -->
+    <div class="dash-card col-3 fade-up delay-1">
+      <div class="stat-eyebrow">Test Accuracy</div>
+      <div class="stat-number green">{{ (stats.accuracy * 100)|round(1) }}<span class="stat-suffix">%</span></div>
+      <div class="stat-label">Held-out test set</div>
+    </div>
+
+    <!-- CV Accuracy -->
+    <div class="dash-card col-3 fade-up delay-1">
+      <div class="stat-eyebrow">CV Accuracy</div>
+      <div class="stat-number">{{ (stats.cv_accuracy * 100)|round(1) }}<span class="stat-suffix">%</span></div>
+      <div class="stat-label">5-fold cross-validation</div>
+    </div>
+
+    <!-- Training Samples -->
+    <div class="dash-card col-3 fade-up delay-2">
+      <div class="stat-eyebrow">Training Samples</div>
+      <div class="stat-number rose">{{ stats.training_samples }}</div>
+      <div class="stat-label">80 / 20 train-test split</div>
+    </div>
+
+    <!-- Estimators -->
+    <div class="dash-card col-3 fade-up delay-2">
+      <div class="stat-eyebrow">Estimators</div>
+      <div class="stat-number">{{ stats.n_estimators }}</div>
+      <div class="stat-label">Random Forest trees</div>
+    </div>
+
+    <!-- Quality distribution chart -->
+    <div class="dash-card col-6 fade-up delay-2">
+      <div class="stat-eyebrow">Quality Distribution</div>
+      <div class="quality-chart" id="qualityChart"></div>
+    </div>
+
+    <!-- Feature importance -->
+    <div class="dash-card col-6 fade-up delay-3">
+      <div class="stat-eyebrow">Feature Importance</div>
+      <div class="feat-list" id="featList"></div>
+    </div>
+
+    <!-- Model info -->
+    <div class="dash-card col-4 fade-up delay-2">
+      <div class="stat-eyebrow">Model Config</div>
+      <div class="info-pills">
+        <div class="pill">Algorithm: <strong>Random Forest</strong></div>
+        <div class="pill">Trees: <strong>200</strong></div>
+        <div class="pill">Max Depth: <strong>12</strong></div>
+        <div class="pill">Features: <strong>11</strong></div>
+        <div class="pill">Classes: <strong>3–9 Quality</strong></div>
+        <div class="pill">Scaler: <strong>StandardScaler</strong></div>
+        <div class="pill">Language: <strong>Python 3.12</strong></div>
+        <div class="pill">Library: <strong>scikit-learn</strong></div>
+      </div>
+    </div>
+
+    <!-- Pipeline / how it was done -->
+    <div class="dash-card col-8 fade-up delay-3">
+      <div class="stat-eyebrow">ML Pipeline — How It Was Built</div>
+      <div class="timeline">
+        <div class="timeline-step">
+          <div class="timeline-dot">📊</div>
+          <div class="timeline-content">
+            <div class="timeline-title">Data Generation & Preprocessing</div>
+            <div class="timeline-desc">1,200 synthetic wine samples generated using realistic physicochemical distributions. Features include acidity, sulfur dioxide, density, pH, alcohol and more. Cleaned and normalized with StandardScaler.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-dot">✂️</div>
+          <div class="timeline-content">
+            <div class="timeline-title">Train / Test Split</div>
+            <div class="timeline-desc">80% training (960 samples) / 20% testing (240 samples) with stratified split to preserve quality class balance across both sets.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-dot">🌳</div>
+          <div class="timeline-content">
+            <div class="timeline-title">Model Training — Random Forest</div>
+            <div class="timeline-desc">Ensemble of 200 decision trees, each trained on a random subset of features and samples (bagging). Max depth 12, min leaf samples 3 to avoid overfitting.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-dot">✅</div>
+          <div class="timeline-content">
+            <div class="timeline-title">Evaluation & Cross-Validation</div>
+            <div class="timeline-desc">Test accuracy {{ (stats.accuracy * 100)|round(1) }}%. 5-fold cross-validation score {{ (stats.cv_accuracy * 100)|round(1) }}%, confirming the model generalises well without overfitting.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-dot">🚀</div>
+          <div class="timeline-content">
+            <div class="timeline-title">Deployment via Flask</div>
+            <div class="timeline-desc">Model serialised with joblib and served through a Flask REST API. Real-time predictions triggered on every slider change in the browser via async fetch calls.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const STATS = {{ stats | tojson }};
+
+// Quality distribution bars
+const qd = STATS.quality_distribution;
+const maxCount = Math.max(...Object.values(qd));
+const chart = document.getElementById('qualityChart');
+Object.entries(qd).forEach(([q, count]) => {
+  const pct = (count / maxCount) * 100;
+  chart.innerHTML += `
+    <div class="quality-bar-wrap">
+      <div class="quality-bar" style="height:${pct}%" title="${count} samples"></div>
+      <span class="quality-bar-label">${q}</span>
+      <span class="quality-bar-count">${count}</span>
+    </div>`;
+});
+
+// Feature importance bars
+const fi = STATS.feature_importances;
+const LABELS = {
+  fixed_acidity:'Fixed Acidity', volatile_acidity:'Volatile Acidity',
+  citric_acid:'Citric Acid', residual_sugar:'Residual Sugar',
+  chlorides:'Chlorides', free_sulfur_dioxide:'Free SO₂',
+  total_sulfur_dioxide:'Total SO₂', density:'Density',
+  pH:'pH Level', sulphates:'Sulphates', alcohol:'Alcohol'
+};
+const sorted = Object.entries(fi).sort((a,b) => b[1]-a[1]);
+const maxFI = sorted[0][1];
+const list = document.getElementById('featList');
+sorted.forEach(([k, v]) => {
+  const pct = (v / maxFI) * 100;
+  list.innerHTML += `
+    <div class="feat-row">
+      <span class="feat-name">${LABELS[k]||k}</span>
+      <div class="feat-bar-bg">
+        <div class="feat-bar-inner" style="width:${pct}%"></div>
+      </div>
+      <span class="feat-pct">${(v*100).toFixed(1)}%</span>
+    </div>`;
+});
+</script>
+{% endblock %}

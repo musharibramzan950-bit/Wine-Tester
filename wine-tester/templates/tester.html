@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Wine Tester{% endblock %}
+
+{% block body %}
+<div class="page">
+
+  <div class="tester-hero fade-up">
+    <span class="hero-eyebrow">Machine Learning · Portfolio Project</span>
+    <h1 class="hero-title">Wine <em>Quality</em><br>Predictor</h1>
+    <p class="hero-quote">"The better the data, the better the result."</p>
+    <p class="hero-quote-attr">— Musharib Ramzan</p>
+  </div>
+
+  <div class="sliders-container">
+    <div class="sliders-grid" id="slidersGrid">
+      {% for key, meta in features.items() %}
+      <div class="slider-card fade-up delay-{{ loop.index % 3 + 1 }}">
+        <div class="slider-header">
+          <span class="slider-label">{{ meta.label }}</span>
+          <div class="slider-value-display">
+            <span class="slider-val" id="val-{{ key }}">{{ meta.default }}</span>
+            <span class="slider-unit">{{ meta.unit }}</span>
+          </div>
+        </div>
+        <div class="slider-track">
+          <input
+            type="range"
+            id="slider-{{ key }}"
+            data-feature="{{ key }}"
+            min="{{ meta.min }}"
+            max="{{ meta.max }}"
+            step="{{ meta.step }}"
+            value="{{ meta.default }}"
+          >
+        </div>
+        <div class="slider-range-labels">
+          <span>{{ meta.min }} {{ meta.unit }}</span>
+          <span>{{ meta.max }} {{ meta.unit }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Result Panel -->
+    <div class="result-panel fade-up" id="resultPanel">
+      <span class="result-emoji" id="resultEmoji">🍷</span>
+      <div class="result-quality" id="resultQuality">—</div>
+      <div class="result-grade" id="resultGrade">Adjust sliders to predict</div>
+      <div class="result-confidence" id="resultConfidence">Model confidence: <span>—</span></div>
+
+      <div class="result-bars" id="resultBars"></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const FEATURES = {{ features | tojson }};
+
+// Auto-predict on any slider change
+let debounceTimer;
+document.querySelectorAll('input[type=range]').forEach(slider => {
+  slider.addEventListener('input', () => {
+    // Update display value
+    const key = slider.dataset.feature;
+    const val = parseFloat(slider.value);
+    document.getElementById('val-' + key).textContent = val;
+
+    // Update gradient fill
+    const min = parseFloat(slider.min), max = parseFloat(slider.max);
+    const pct = ((val - min) / (max - min)) * 100;
+    slider.style.setProperty('--pct', pct + '%');
+
+    // Highlight active card
+    document.querySelectorAll('.slider-card').forEach(c => c.classList.remove('active-card'));
+    slider.closest('.slider-card').classList.add('active-card');
+
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(predict, 120);
+  });
+
+  // Init fill
+  const min = parseFloat(slider.min), max = parseFloat(slider.max);
+  const pct = ((parseFloat(slider.value) - min) / (max - min)) * 100;
+  slider.style.setProperty('--pct', pct + '%');
+});
+
+async function predict() {
+  const payload = {};
+  document.querySelectorAll('input[type=range]').forEach(s => {
+    payload[s.dataset.feature] = parseFloat(s.value);
+  });
+
+  try {
+    const res  = await fetch('/api/predict', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.ok) return;
+
+    // Animate values
+    document.getElementById('resultEmoji').textContent   = data.emoji;
+    document.getElementById('resultQuality').textContent = data.quality + '/9';
+    document.getElementById('resultGrade').textContent   = data.grade;
+    document.getElementById('resultConfidence').innerHTML =
+      `Model confidence: <span>${data.confidence}%</span>`;
+
+    // Probability bars
+    const bars = document.getElementById('resultBars');
+    bars.innerHTML = '';
+    const sorted = Object.entries(data.prob_map).sort((a,b) => b[1]-a[1]).slice(0,5);
+    sorted.forEach(([q, pct]) => {
+      bars.innerHTML += `
+        <div class="result-bar-row">
+          <span class="result-bar-label">${q}</span>
+          <div class="result-bar-track">
+            <div class="result-bar-fill" style="width:${pct}%"></div>
+          </div>
+          <span class="result-bar-pct">${pct}%</span>
+        </div>`;
+    });
+
+    // Color result panel by quality
+    const panel = document.getElementById('resultPanel');
+    if (data.quality >= 7) {
+      panel.style.borderColor = 'rgba(201,168,76,0.5)';
+      panel.style.boxShadow   = '0 0 40px rgba(201,168,76,0.15)';
+    } else if (data.quality <= 4) {
+      panel.style.borderColor = 'rgba(139,26,46,0.5)';
+      panel.style.boxShadow   = '0 0 40px rgba(139,26,46,0.15)';
+    } else {
+      panel.style.borderColor = 'rgba(180,120,140,0.3)';
+      panel.style.boxShadow   = 'none';
+    }
+  } catch(e) { console.error(e); }
+}
+
+// Run on load
+predict();
+</script>
+{% endblock %}

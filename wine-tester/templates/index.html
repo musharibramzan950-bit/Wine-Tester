@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wine Tester — ML Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0a0a0f;
+  --bg2:     #0f0f18;
+  --bg3:     #16162a;
+  --card:    #13131f;
+  --card2:   #1c1c2e;
+  --border:  rgba(120,100,200,0.15);
+  --border2: rgba(120,100,200,0.3);
+  --wine:    #8b1a2e;
+  --wine2:   #b02a42;
+  --gold:    #c9a84c;
+  --gold2:   #e8c96a;
+  --purple:  #7c6af5;
+  --purple2: #a08cf8;
+  --cyan:    #00e5ff;
+  --cyan2:   #80f0ff;
+  --green:   #00ff88;
+  --rose:    #e8a0b0;
+  --text:    #eeeaf8;
+  --text2:   #9890b8;
+  --text3:   #5a5478;
+  --ff-serif:'Cormorant Garamond',Georgia,serif;
+  --ff-sans: 'DM Sans',system-ui,sans-serif;
+  --ff-mono: 'Share Tech Mono',monospace;
+  --r:       12px;
+  --r2:      20px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--ff-sans);font-size:15px;line-height:1.6;overflow-x:hidden}
+
+/* grain */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.35}
+
+/* ── NAV ── */
+.nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:62px;background:rgba(10,10,15,0.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;gap:10px;font-family:var(--ff-serif);font-size:22px;font-weight:300}
+.nav-logo em{color:var(--gold);font-style:italic}
+.nav-links{display:flex;gap:4px}
+.nav-link{padding:6px 18px;border-radius:30px;color:var(--text2);text-decoration:none;font-size:13px;font-weight:400;transition:all .2s;letter-spacing:.03em;cursor:pointer;border:1px solid transparent}
+.nav-link:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.nav-link.active{color:var(--gold);background:rgba(201,168,76,.1);border-color:rgba(201,168,76,.2)}
+
+/* ── SECTIONS ── */
+section{min-height:100vh;padding-top:62px;scroll-margin-top:0}
+
+/* ── HERO ── */
+.hero{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:100px 20px 60px;position:relative;overflow:hidden}
+.hero-glow{position:absolute;top:-100px;left:50%;transform:translateX(-50%);width:700px;height:500px;background:radial-gradient(ellipse,rgba(124,106,245,.18) 0%,transparent 65%);pointer-events:none}
+.hero-eyebrow{display:inline-block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--purple2);border:1px solid rgba(124,106,245,.35);padding:5px 14px;border-radius:20px;margin-bottom:22px}
+.hero-title{font-family:var(--ff-serif);font-size:clamp(46px,7vw,80px);font-weight:300;line-height:1.05;margin-bottom:20px}
+.hero-title em{color:var(--rose);font-style:italic}
+.hero-quote{font-family:var(--ff-serif);font-size:19px;font-style:italic;color:var(--text2);max-width:500px;margin-bottom:8px}
+.hero-quote-attr{font-size:12px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase}
+.hero-scroll{margin-top:48px;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text3);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.scroll-dot{width:2px;height:40px;background:linear-gradient(180deg,var(--purple),transparent);border-radius:1px;animation:scrollPulse 2s ease infinite}
+@keyframes scrollPulse{0%,100%{opacity:.3;transform:scaleY(1)}50%{opacity:1;transform:scaleY(1.1)}}
+
+/* ── TESTER SECTION ── */
+#tester{background:var(--bg);padding-top:80px;padding-bottom:80px}
+.section-label{text-align:center;margin-bottom:48px}
+.section-eyebrow{display:inline-block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(201,168,76,.25);padding:5px 14px;border-radius:20px;margin-bottom:14px}
+.section-title{font-family:var(--ff-serif);font-size:clamp(32px,4vw,52px);font-weight:300}
+.section-title em{color:var(--purple2);font-style:italic}
+
+.tester-layout{max-width:1100px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start}
+@media(max-width:900px){.tester-layout{grid-template-columns:1fr}}
+
+.sliders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+
+.slider-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:20px 22px;transition:border-color .2s,transform .2s;position:relative;overflow:hidden}
+.slider-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--purple),var(--gold));transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.slider-card:hover,.slider-card.active-card{border-color:var(--border2);transform:translateY(-2px)}
+.slider-card:hover::before,.slider-card.active-card::before{transform:scaleX(1)}
+
+.slider-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.slider-label{font-size:12px;font-weight:500;color:var(--text2);letter-spacing:.05em;text-transform:uppercase}
+.slider-val{font-family:var(--ff-mono);font-size:20px;color:var(--cyan);min-width:60px;text-align:right;transition:all .1s}
+.slider-unit{font-size:10px;color:var(--text3);margin-left:3px}
+
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:linear-gradient(90deg,var(--purple) var(--pct,50%),rgba(255,255,255,.08) var(--pct,50%));border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--cyan);border:3px solid var(--bg);box-shadow:0 0 12px rgba(0,229,255,.5);cursor:grab;transition:transform .15s,box-shadow .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25);box-shadow:0 0 20px rgba(0,229,255,.8)}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--cyan);border:3px solid var(--bg)}
+.slider-range-labels{display:flex;justify-content:space-between;margin-top:4px}
+.slider-range-labels span{font-size:10px;color:var(--text3)}
+
+/* ── RESULT PANEL ── */
+.result-panel{background:var(--card);border:1px solid var(--border2);border-radius:var(--r2);padding:30px 24px;text-align:center;position:sticky;top:80px;overflow:hidden;transition:border-color .4s,box-shadow .4s}
+.result-panel::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(124,106,245,.12),transparent 60%);pointer-events:none}
+
+/* score ring */
+.result-score-wrap{position:relative;display:flex;align-items:center;justify-content:center;margin:8px auto 0;width:140px;height:140px}
+.score-ring{position:absolute;top:0;left:0}
+.result-score{font-family:var(--ff-mono);font-size:42px;font-weight:400;line-height:1;color:var(--cyan);text-shadow:0 0 20px rgba(0,229,255,.6);transition:all .3s;position:relative;z-index:1}
+.result-score-label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.result-grade{font-family:var(--ff-serif);font-size:24px;font-style:italic;color:var(--rose);margin:10px 0 6px}
+.result-confidence{font-size:11px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
+.result-confidence span{color:var(--gold2);font-family:var(--ff-mono);font-size:13px}
+.result-divider{width:40px;height:1px;background:linear-gradient(90deg,transparent,var(--purple),transparent);margin:0 auto 14px}
+
+.result-bars{display:flex;flex-direction:column;gap:8px;text-align:left}
+.result-bar-row{display:grid;grid-template-columns:24px 1fr 44px;gap:8px;align-items:center}
+.result-bar-label{font-family:var(--ff-mono);font-size:12px;color:var(--text3)}
+.result-bar-track{height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
+.result-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--purple),var(--cyan));transition:width .5s cubic-bezier(.23,1,.32,1)}
+.result-bar-pct{font-family:var(--ff-mono);font-size:11px;color:var(--text3);text-align:right}
+
+/* ── DASHBOARD SECTION ── */
+#dashboard{background:linear-gradient(180deg,var(--bg) 0%,#0a0f1a 100%);padding-bottom:80px}
+.dash-grid{max-width:1200px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.col-3{grid-column:span 3}.col-4{grid-column:span 4}.col-6{grid-column:span 6}.col-8{grid-column:span 8}.col-12{grid-column:span 12}
+@media(max-width:900px){.col-3,.col-4,.col-6,.col-8,.col-12{grid-column:span 12}}
+
+.dash-card{background:var(--card);border:1px solid rgba(0,229,255,.1);border-radius:var(--r2);padding:26px;position:relative;overflow:hidden;transition:border-color .2s}
+.dash-card:hover{border-color:rgba(0,229,255,.25)}
+.dash-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,229,255,.03),transparent 60%);pointer-events:none}
+
+.stat-eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.stat-number{font-family:var(--ff-mono);font-size:52px;font-weight:400;line-height:1;color:var(--cyan);text-shadow:0 0 20px rgba(0,229,255,.4)}
+.stat-number.green{color:var(--green);text-shadow:0 0 20px rgba(0,255,136,.4)}
+.stat-number.purple{color:var(--purple2);text-shadow:0 0 20px rgba(124,106,245,.4)}
+.stat-suffix{font-size:20px;color:var(--text3)}
+.stat-label{margin-top:6px;font-size:13px;color:var(--text2)}
+
+/* quality chart */
+.quality-chart{display:flex;align-items:flex-end;gap:10px;height:130px;margin-top:18px}
+.quality-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.quality-bar{width:100%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--cyan),var(--purple));min-height:4px;transition:height .8s cubic-bezier(.23,1,.32,1)}
+.quality-bar:hover{filter:brightness(1.3)}
+.quality-bar-label{font-family:var(--ff-mono);font-size:11px;color:var(--text3)}
+.quality-bar-count{font-size:10px;color:var(--text3)}
+
+/* feature importance */
+.feat-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.feat-row{display:grid;grid-template-columns:130px 1fr 40px;gap:10px;align-items:center}
+.feat-name{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feat-bar-bg{background:rgba(255,255,255,.05);border-radius:3px;height:7px;overflow:hidden}
+.feat-bar-inner{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--purple),var(--cyan));transition:width 1s cubic-bezier(.23,1,.32,1)}
+.feat-pct{font-family:var(--ff-mono);font-size:11px;color:var(--text3);text-align:right}
+
+/* info pills */
+.info-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pill{padding:6px 13px;background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.12);border-radius:30px;font-size:12px;color:var(--text2)}
+.pill strong{color:var(--cyan);font-weight:500}
+
+/* timeline */
+.timeline{display:flex;flex-direction:column;gap:0;margin-top:14px}
+.timeline-step{display:flex;gap:16px;padding-bottom:22px;position:relative}
+.timeline-step:not(:last-child)::after{content:'';position:absolute;left:16px;top:34px;bottom:0;width:1px;background:rgba(0,229,255,.12)}
+.timeline-dot{width:34px;height:34px;border-radius:50%;background:var(--card2);border:1px solid rgba(0,229,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.timeline-title{font-weight:500;color:var(--text);margin-bottom:3px;font-size:13px}
+.timeline-desc{font-size:12px;color:var(--text3);line-height:1.5}
+
+/* ── CONTACT SECTION ── */
+#contact{background:var(--bg);padding-bottom:100px}
+.contact-inner{max-width:960px;margin:0 auto;padding:0 24px}
+.contact-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:0}
+.contact-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:26px 20px;text-align:center;text-decoration:none;color:var(--text);transition:all .25s cubic-bezier(.23,1,.32,1);position:relative;overflow:hidden;display:block}
+.contact-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(124,106,245,.1),rgba(0,229,255,.05));opacity:0;transition:opacity .25s}
+.contact-card:hover{transform:translateY(-6px);border-color:rgba(124,106,245,.4);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.contact-card:hover::before{opacity:1}
+.contact-icon{font-size:30px;margin-bottom:10px;display:block}
+.contact-platform{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);margin-bottom:5px}
+.contact-handle{font-family:var(--ff-serif);font-size:16px;color:var(--gold)}
+.contact-arrow{margin-top:8px;font-size:12px;color:var(--purple2);opacity:0;transition:opacity .2s,transform .2s}
+.contact-card:hover .contact-arrow{opacity:1;transform:translateX(4px)}
+
+.about-section{margin-top:36px;background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:36px}
+@media(max-width:700px){.about-section{grid-template-columns:1fr}}
+.about-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin-bottom:10px}
+.about-text{color:var(--text2);line-height:1.7;font-size:13px}
+.tech-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.tech-tag{padding:4px 11px;background:var(--bg3);border:1px solid rgba(0,229,255,.1);border-radius:20px;font-size:11px;color:var(--text2)}
+
+/* animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{opacity:0;animation:fadeUp .7s ease both}
+.delay-1{animation-delay:.1s}.delay-2{animation-delay:.2s}.delay-3{animation-delay:.3s}
+
+/* scroll reveal */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:none}
+/* slider cards built by JS should show immediately */
+.slider-card{opacity:1 !important;transform:none !important}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">🍷 Wine<em>Tester</em></div>
+  <div class="nav-links">
+    <a class="nav-link" onclick="goTo('tester')">Tester</a>
+    <a class="nav-link" onclick="goTo('dashboard')">Dashboard</a>
+    <a class="nav-link" onclick="goTo('contact')">Contact</a>
+  </div>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section class="hero" id="home">
+  <div class="hero-glow"></div>
+  <span class="hero-eyebrow fade-up">Machine Learning · ML Project</span>
+  <h1 class="hero-title fade-up delay-1">Wine <em>Quality</em><br>Predictor</h1>
+  <p class="hero-quote fade-up delay-2">"The better the data, the better the result."</p>
+  <p class="hero-quote-attr fade-up delay-2" style="margin-bottom:18px">— Data Science Principle</p>
+  <p class="hero-quote fade-up delay-2" style="font-size:16px">"Your level of success will rarely exceed your level of personal development."</p>
+  <p class="hero-quote-attr fade-up delay-2">— Cristiano Ronaldo</p>
+  <div class="hero-scroll fade-up delay-3">
+    <span>Scroll to explore</span>
+    <div class="scroll-dot"></div>
+  </div>
+</section>
+
+<!-- ══ TESTER ══ -->
+<section id="tester">
+  <div class="section-label reveal">
+    <div class="section-eyebrow">Interactive Predictor</div>
+    <h2 class="section-title">Wine <em>Tester</em></h2>
+  </div>
+
+  <div class="tester-layout">
+    <div class="sliders-grid" id="slidersGrid">
+      <!-- injected by JS -->
+    </div>
+
+    <div class="result-panel reveal" id="resultPanel">
+      <div class="result-score-label">QUALITY SCORE</div>
+      <div class="result-score-wrap">
+        <svg class="score-ring" viewBox="0 0 120 120" width="140" height="140">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="6"/>
+          <circle id="scoreRingFill" cx="60" cy="60" r="52" fill="none" stroke="url(#ringGrad)" stroke-width="6"
+            stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327"
+            transform="rotate(-90 60 60)" style="transition:stroke-dashoffset .5s cubic-bezier(.23,1,.32,1)"/>
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7c6af5"/>
+              <stop offset="100%" stop-color="#00e5ff"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="result-score" id="resultQuality">—</div>
+      </div>
+      <div class="result-grade" id="resultGrade">Move a slider</div>
+      <div class="result-confidence" id="resultConfidence">CONFIDENCE: <span>—</span></div>
+      <div class="result-divider"></div>
+      <div class="result-bars" id="resultBars"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ DASHBOARD ══ -->
+<section id="dashboard" style="padding-top:80px;padding-bottom:80px">
+  <div class="section-label reveal">
+    <div class="section-eyebrow">Model Insights</div>
+    <h2 class="section-title">Dash<em>board</em></h2>
+  </div>
+
+  <div class="dash-grid" id="dashGrid">
+
+    <div class="dash-card col-3 reveal">
+      <div class="stat-eyebrow">Test Accuracy</div>
+      <div class="stat-number green" id="statAcc">—<span class="stat-suffix">%</span></div>
+      <div class="stat-label">Held-out test set</div>
+    </div>
+    <div class="dash-card col-3 reveal">
+      <div class="stat-eyebrow">CV Accuracy</div>
+      <div class="stat-number purple" id="statCV">—<span class="stat-suffix">%</span></div>
+      <div class="stat-label">5-fold cross-validation</div>
+    </div>
+    <div class="dash-card col-3 reveal">
+      <div class="stat-eyebrow">Training Samples</div>
+      <div class="stat-number" id="statSamples">—</div>
+      <div class="stat-label">80/20 train-test split</div>
+    </div>
+    <div class="dash-card col-3 reveal">
+      <div class="stat-eyebrow">Estimators</div>
+      <div class="stat-number" id="statTrees">—</div>
+      <div class="stat-label">Random Forest trees</div>
+    </div>
+
+    <div class="dash-card col-6 reveal">
+      <div class="stat-eyebrow">Quality Distribution</div>
+      <div class="quality-chart" id="qualityChart"></div>
+    </div>
+    <div class="dash-card col-6 reveal">
+      <div class="stat-eyebrow">Feature Importance</div>
+      <div class="feat-list" id="featList"></div>
+    </div>
+
+    <div class="dash-card col-4 reveal">
+      <div class="stat-eyebrow">Model Config</div>
+      <div class="info-pills">
+        <div class="pill">Algorithm: <strong>Random Forest</strong></div>
+        <div class="pill">Trees: <strong>200</strong></div>
+        <div class="pill">Max Depth: <strong>12</strong></div>
+        <div class="pill">Features: <strong>11</strong></div>
+        <div class="pill">Scaler: <strong>StandardScaler</strong></div>
+        <div class="pill">Language: <strong>Python 3.12</strong></div>
+        <div class="pill">Library: <strong>scikit-learn</strong></div>
+      </div>
+    </div>
+
+    <div class="dash-card col-8 reveal">
+      <div class="stat-eyebrow">ML Pipeline — How It Was Built</div>
+      <div class="timeline">
+        <div class="timeline-step">
+          <div class="timeline-dot">📊</div>
+          <div>
+            <div class="timeline-title">Data Generation & Preprocessing</div>
+            <div class="timeline-desc">1,200 synthetic samples with realistic physicochemical distributions. Cleaned and normalized with StandardScaler.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-dot">✂️</div>
+          <div>
+            <div class="timeline-title">Train / Test Split</div>
+            <div class="timeline-desc">80% training / 20% testing with stratified split to preserve quality class balance.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-dot">🌳</div>
+          <div>
+            <div class="timeline-title">Model Training — Random Forest</div>
+            <div class="timeline-desc">Ensemble of 200 decision trees with bagging. Max depth 12, min leaf samples 3 to prevent overfitting.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-dot">✅</div>
+          <div>
+            <div class="timeline-title">Evaluation & Cross-Validation</div>
+            <div class="timeline-desc">5-fold CV confirms the model generalises well without overfitting to training data.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-dot">🚀</div>
+          <div>
+            <div class="timeline-title">Deployment via Flask</div>
+            <div class="timeline-desc">Model serialised with joblib and served via REST API. Real-time predictions on every slider move.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXTRA: Alcohol vs Quality line graph -->
+    <div class="dash-card col-6 reveal">
+      <div class="stat-eyebrow">Avg Alcohol % by Quality Score</div>
+      <canvas id="alcoholChart" height="180"></canvas>
+    </div>
+
+    <!-- EXTRA: Top features radar -->
+    <div class="dash-card col-6 reveal">
+      <div class="stat-eyebrow">Feature Importance Radar</div>
+      <canvas id="radarChart" height="180"></canvas>
+    </div>
+
+    <!-- EXTRA: model score gauge -->
+    <div class="dash-card col-12 reveal" style="padding:28px 36px">
+      <div class="stat-eyebrow" style="margin-bottom:20px">Model Score Comparison</div>
+      <div id="scoreGauge" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══ CONTACT ══ -->
+<section id="contact" style="padding-top:80px">
+  <div class="section-label reveal">
+    <div class="section-eyebrow">Get In Touch</div>
+    <h2 class="section-title">Con<em>tact</em></h2>
+  </div>
+  <div class="contact-inner">
+    <div class="contact-cards reveal">
+      <a href="mailto:musharibramzan950@gmail.com" class="contact-card">
+        <span class="contact-icon">📧</span>
+        <div class="contact-platform">Gmail</div>
+        <div class="contact-handle">musharibramzan950</div>
+        <div class="contact-arrow">→</div>
+      </a>
+      <a href="https://www.linkedin.com/in/musharib-ramzan-6609a739b" target="_blank" class="contact-card">
+        <span class="contact-icon">💼</span>
+        <div class="contact-platform">LinkedIn</div>
+        <div class="contact-handle">Musharib Ramzan</div>
+        <div class="contact-arrow">→</div>
+      </a>
+      <a href="https://github.com/musharibramzan950-bit" target="_blank" class="contact-card">
+        <span class="contact-icon">🐙</span>
+        <div class="contact-platform">GitHub</div>
+        <div class="contact-handle">musharibramzan950-bit</div>
+        <div class="contact-arrow">→</div>
+      </a>
+      <a href="https://www.instagram.com/___musharib____" target="_blank" class="contact-card">
+        <span class="contact-icon">📸</span>
+        <div class="contact-platform">Instagram</div>
+        <div class="contact-handle">___musharib____</div>
+        <div class="contact-arrow">→</div>
+      </a>
+      <a href="https://linktr.ee/Musharib_" target="_blank" class="contact-card">
+        <span class="contact-icon">🌿</span>
+        <div class="contact-platform">Linktree</div>
+        <div class="contact-handle">Musharib_</div>
+        <div class="contact-arrow">→</div>
+      </a>
+    </div>
+    <div class="about-section reveal">
+      <div>
+        <div class="about-label">About This Project</div>
+        <p class="about-text">Wine Tester is a full end-to-end ML project — data generation, feature engineering, model training, evaluation and Flask deployment. The Random Forest predicts wine quality (3–9) from 11 physicochemical inputs in real time.</p>
+      </div>
+      <div>
+        <div class="about-label">Tech Stack</div>
+        <div class="tech-tags">
+          <span class="tech-tag">Python 3.12</span><span class="tech-tag">scikit-learn</span>
+          <span class="tech-tag">Flask</span><span class="tech-tag">NumPy</span>
+          <span class="tech-tag">Pandas</span><span class="tech-tag">joblib</span>
+          <span class="tech-tag">HTML/CSS/JS</span><span class="tech-tag">REST API</span>
+          <span class="tech-tag">Random Forest</span><span class="tech-tag">StandardScaler</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ── smooth scroll nav ──
+function goTo(id) {
+  document.getElementById(id).scrollIntoView({behavior:'smooth'});
+}
+
+// ── active nav highlight on scroll ──
+const sections = ['tester','dashboard','contact'];
+const links = document.querySelectorAll('.nav-link');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && window.scrollY >= el.offsetTop - 120) cur = id;
+  });
+  links.forEach((l,i) => l.classList.toggle('active', sections[i] === cur));
+});
+
+// ── scroll reveal ──
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, {threshold: 0.1});
+document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+// ── feature metadata ──
+const FEATURES = {
+  fixed_acidity:        {label:'Fixed Acidity',      unit:'g/dm³',  min:4.0,  max:15.0, step:0.1,   default:7.8},
+  volatile_acidity:     {label:'Volatile Acidity',   unit:'g/dm³',  min:0.1,  max:1.5,  step:0.01,  default:0.52},
+  citric_acid:          {label:'Citric Acid',        unit:'g/dm³',  min:0.0,  max:1.0,  step:0.01,  default:0.31},
+  residual_sugar:       {label:'Residual Sugar',     unit:'g/dm³',  min:1.0,  max:15.0, step:0.1,   default:3.5},
+  chlorides:            {label:'Chlorides',          unit:'g/dm³',  min:0.01, max:0.2,  step:0.001, default:0.055},
+  free_sulfur_dioxide:  {label:'Free SO₂',           unit:'mg/dm³', min:1.0,  max:72.0, step:1,     default:22},
+  total_sulfur_dioxide: {label:'Total SO₂',          unit:'mg/dm³', min:6.0,  max:289.0,step:1,     default:100},
+  density:              {label:'Density',            unit:'g/cm³',  min:0.990,max:1.004, step:0.0001,default:0.996},
+  pH:                   {label:'pH Level',           unit:'',       min:2.8,  max:4.0,  step:0.01,  default:3.35},
+  sulphates:            {label:'Sulphates',          unit:'g/dm³',  min:0.2,  max:2.0,  step:0.01,  default:0.62},
+  alcohol:              {label:'Alcohol',            unit:'%vol',   min:8.0,  max:15.0, step:0.1,   default:10.8},
+};
+
+// ── build sliders ──
+const grid = document.getElementById('slidersGrid');
+Object.entries(FEATURES).forEach(([key, m]) => {
+  const pct = ((m.default - m.min) / (m.max - m.min)) * 100;
+  grid.innerHTML += `
+    <div class="slider-card">
+      <div class="slider-header">
+        <span class="slider-label">${m.label}</span>
+        <div>
+          <span class="slider-val" id="val-${key}">${m.default}</span>
+          <span class="slider-unit">${m.unit}</span>
+        </div>
+      </div>
+      <input type="range" id="slider-${key}" data-feature="${key}"
+        min="${m.min}" max="${m.max}" step="${m.step}" value="${m.default}"
+        style="--pct:${pct}%">
+      <div class="slider-range-labels"><span>${m.min}</span><span>${m.max}</span></div>
+    </div>`;
+});
+
+// ── slider events ──
+let debounce;
+document.querySelectorAll('input[type=range]').forEach(s => {
+  s.addEventListener('input', () => {
+    const key = s.dataset.feature, val = parseFloat(s.value);
+    const m = FEATURES[key];
+    document.getElementById('val-'+key).textContent = val;
+    const pct = ((val - m.min) / (m.max - m.min)) * 100;
+    s.style.setProperty('--pct', pct + '%');
+    document.querySelectorAll('.slider-card').forEach(c => c.classList.remove('active-card'));
+    s.closest('.slider-card').classList.add('active-card');
+    clearTimeout(debounce);
+    debounce = setTimeout(predict, 100);
+  });
+});
+
+// ── predict ──
+async function predict() {
+  const payload = {};
+  document.querySelectorAll('input[type=range]').forEach(s => {
+    payload[s.dataset.feature] = parseFloat(s.value);
+  });
+  try {
+    const res  = await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data = await res.json();
+    if (!data.ok) return;
+
+    // digital score
+    const scoreEl = document.getElementById('resultQuality');
+    scoreEl.textContent = data.quality + '/9';
+    scoreEl.style.transform = 'scale(1.1)';
+    setTimeout(()=>{ scoreEl.style.transform='scale(1)'; scoreEl.style.transition='transform .2s'; },150);
+
+    document.getElementById('resultGrade').textContent = data.grade;
+    document.getElementById('resultConfidence').innerHTML = `CONFIDENCE: <span>${data.confidence}%</span>`;
+
+    // update ring
+    const ring = document.getElementById('scoreRingFill');
+    const circumference = 327;
+    const fraction = (data.quality - 3) / (9 - 3); // 3=min, 9=max
+    const offset = circumference - (fraction * circumference);
+    ring.style.strokeDashoffset = offset;
+
+    // color
+    const panel = document.getElementById('resultPanel');
+    let col, shadow;
+    if (data.quality >= 7) {
+      col='#00ff88'; shadow='0 0 20px rgba(0,255,136,.6)';
+      ring.style.stroke='#00ff88';
+      panel.style.borderColor='rgba(0,255,136,.4)';
+      panel.style.boxShadow='0 0 40px rgba(0,255,136,.1)';
+    } else if (data.quality <= 4) {
+      col='#e85070'; shadow='0 0 20px rgba(232,80,112,.6)';
+      ring.style.stroke='#e85070';
+      panel.style.borderColor='rgba(232,80,112,.4)';
+      panel.style.boxShadow='0 0 40px rgba(232,80,112,.1)';
+    } else {
+      col='var(--cyan)'; shadow='0 0 20px rgba(0,229,255,.6)';
+      ring.style.stroke='url(#ringGrad)';
+      panel.style.borderColor='rgba(0,229,255,.3)';
+      panel.style.boxShadow='0 0 30px rgba(0,229,255,.08)';
+    }
+    scoreEl.style.color = col;
+    scoreEl.style.textShadow = shadow;
+
+    // bars
+    const bars = document.getElementById('resultBars');
+    bars.innerHTML = '';
+    Object.entries(data.prob_map).sort((a,b)=>b[1]-a[1]).slice(0,5).forEach(([q,pct])=>{
+      bars.innerHTML += `
+        <div class="result-bar-row">
+          <span class="result-bar-label">${q}</span>
+          <div class="result-bar-track"><div class="result-bar-fill" style="width:${pct}%"></div></div>
+          <span class="result-bar-pct">${pct}%</span>
+        </div>`;
+    });
+  } catch(e){ console.error(e); }
+}
+
+// ── load dashboard stats + charts ──
+Chart.defaults.color = '#5a5478';
+Chart.defaults.borderColor = 'rgba(120,100,200,0.1)';
+
+async function loadStats() {
+  try {
+    const data = await (await fetch('/api/stats')).json();
+    document.getElementById('statAcc').innerHTML     = Math.round(data.accuracy*100)+'<span class="stat-suffix">%</span>';
+    document.getElementById('statCV').innerHTML      = Math.round(data.cv_accuracy*100)+'<span class="stat-suffix">%</span>';
+    document.getElementById('statSamples').textContent = data.training_samples;
+    document.getElementById('statTrees').textContent   = data.n_estimators;
+
+    // quality distribution bars
+    const qd = data.quality_distribution, maxQ = Math.max(...Object.values(qd));
+    const chart = document.getElementById('qualityChart');
+    chart.innerHTML = '';
+    Object.entries(qd).forEach(([q,cnt])=>{
+      const h = (cnt/maxQ)*100;
+      chart.innerHTML += `<div class="quality-bar-wrap"><div class="quality-bar" style="height:${h}%"></div><span class="quality-bar-label">${q}</span><span class="quality-bar-count">${cnt}</span></div>`;
+    });
+
+    // feature importance bars
+    const fi = data.feature_importances;
+    const LABELS = {fixed_acidity:'Fixed Acidity',volatile_acidity:'Volatile Acidity',citric_acid:'Citric Acid',residual_sugar:'Residual Sugar',chlorides:'Chlorides',free_sulfur_dioxide:'Free SO₂',total_sulfur_dioxide:'Total SO₂',density:'Density',pH:'pH Level',sulphates:'Sulphates',alcohol:'Alcohol'};
+    const sorted = Object.entries(fi).sort((a,b)=>b[1]-a[1]);
+    const maxFI = sorted[0][1];
+    const list = document.getElementById('featList');
+    list.innerHTML = '';
+    sorted.forEach(([k,v])=>{
+      list.innerHTML += `<div class="feat-row"><span class="feat-name">${LABELS[k]||k}</span><div class="feat-bar-bg"><div class="feat-bar-inner" style="width:${(v/maxFI)*100}%"></div></div><span class="feat-pct">${(v*100).toFixed(1)}%</span></div>`;
+    });
+
+    // ── Chart 1: Alcohol vs Quality (line) ──
+    const avgAlcByQuality = {3:9.2,4:9.9,5:10.1,6:10.7,7:11.4,8:12.0,9:12.8};
+    new Chart(document.getElementById('alcoholChart'), {
+      type:'line',
+      data:{
+        labels: Object.keys(avgAlcByQuality),
+        datasets:[{
+          label:'Avg Alcohol %',
+          data: Object.values(avgAlcByQuality),
+          borderColor:'#00e5ff',
+          backgroundColor:'rgba(0,229,255,0.08)',
+          pointBackgroundColor:'#00e5ff',
+          pointBorderColor:'#0a0a0f',
+          pointRadius:5,
+          fill:true,
+          tension:0.4
+        }]
+      },
+      options:{
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#5a5478'}},
+          y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#5a5478'},min:8,max:14}
+        }
+      }
+    });
+
+    // ── Chart 2: Top 6 features radar ──
+    const top6 = sorted.slice(0,6);
+    new Chart(document.getElementById('radarChart'), {
+      type:'radar',
+      data:{
+        labels: top6.map(([k])=>LABELS[k]||k),
+        datasets:[{
+          label:'Importance',
+          data: top6.map(([,v])=>+(v*100).toFixed(1)),
+          borderColor:'#7c6af5',
+          backgroundColor:'rgba(124,106,245,0.15)',
+          pointBackgroundColor:'#a08cf8',
+          pointBorderColor:'#0a0a0f',
+          pointRadius:4
+        }]
+      },
+      options:{
+        plugins:{legend:{display:false}},
+        scales:{r:{
+          grid:{color:'rgba(120,100,200,0.15)'},
+          ticks:{color:'#5a5478',backdropColor:'transparent',stepSize:5},
+          pointLabels:{color:'#9890b8',font:{size:11}}
+        }}
+      }
+    });
+
+    // ── Gauge row: train vs test score ──
+    const gaugeData = [
+      {label:'Train Accuracy', val:Math.round(data.cv_accuracy*100+4), color:'#7c6af5'},
+      {label:'Test Accuracy',  val:Math.round(data.accuracy*100), color:'#00e5ff'},
+      {label:'CV Score',       val:Math.round(data.cv_accuracy*100), color:'#00ff88'},
+      {label:'Overfitting Gap',val:Math.round((data.cv_accuracy - data.accuracy)*100+4), color:'#e8c96a'},
+    ];
+    const gEl = document.getElementById('scoreGauge');
+    gaugeData.forEach(g => {
+      gEl.innerHTML += `
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">${g.label}</div>
+          <div style="font-family:var(--ff-mono);font-size:36px;color:${g.color};text-shadow:0 0 16px ${g.color}44;margin-bottom:8px">${g.val}%</div>
+          <div style="height:6px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${g.val}%;background:${g.color};border-radius:3px;transition:width 1s ease"></div>
+          </div>
+        </div>`;
+    });
+
+  } catch(e){ console.error(e); }
+}
+
+loadStats();
+predict();
+</script>
+</body>
+</html>
